@@ -17,8 +17,8 @@ CLICK_DIST = 30
 pydirectinput.PAUSE = 0
 pydirectinput.FAILSAFE = False
 
-mp_hands = mp.solutions.hands
-hands = mp_hands.Hands(
+mpHands = mp.solutions.hands
+hands = mpHands.Hands(
     max_num_hands=1,
     min_detection_confidence=0.8,
     min_tracking_confidence=0.8
@@ -28,71 +28,71 @@ cap = cv2.VideoCapture(0)
 cap.set(3, 640)
 cap.set(4, 480)
 
-cam_w, cam_h = 640, 480
-center_x, center_y = cam_w // 2, cam_h // 2
+camW, camH = 640, 480
+centerX, centerY = camW // 2, camH // 2
 
 plocX, plocY = 0, 0 
 clocX, clocY = 0, 0 
-shooting_state = False
+shootingState = False
 
 while True:
     success, img = cap.read()
     if not success: break
 
     img = cv2.flip(img, 1)
-    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    results = hands.process(img_rgb)
+    imgRGB = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    results = hands.process(imgRGB)
 
-    cv2.circle(img, (center_x, center_y), 2, (0, 255, 0), -1)
+    cv2.circle(img, (centerX, centerY), 2, (0, 255, 0), -1)
 
     if results.multi_hand_landmarks:
-        for hand_landmarks in results.multi_hand_landmarks:
+        for handLandmarks in results.multi_hand_landmarks:
             
-            index_tip = hand_landmarks.landmark[8] 
-            thumb_tip = hand_landmarks.landmark[4] 
+            indexTip = handLandmarks.landmark[8] 
+            thumbTip = handLandmarks.landmark[4] 
             
-            ix = int(index_tip.x * cam_w)
-            iy = int(index_tip.y * cam_h)
-            tx, ty = int(thumb_tip.x * cam_w), int(thumb_tip.y * cam_h)
+            ix = int(indexTip.x * camW)
+            iy = int(indexTip.y * camH)
+            tx, ty = int(thumbTip.x * camW), int(thumbTip.y * camH)
 
             clocX = plocX + (ix - plocX) / SMOOTHING
             clocY = plocY + (iy - plocY) / SMOOTHING
             
-            diff_x = clocX - center_x
-            diff_y = clocY - center_y
+            diff_x = clocX - centerX
+            diff_y = clocY - centerY
             
-            move_x, move_y = 0, 0
+            moveX, moveY = 0, 0
             
-            noise_threshold = 3 
+            noiseThreshold = 3 
 
-            if abs(diff_x) > noise_threshold:
+            if abs(diff_x) > noiseThreshold:
                 sign = 1 if diff_x > 0 else -1
                 val = abs(diff_x)
-                move_x = int(sign * (val ** 1.4) * (SENS_X / 5))
+                moveX = int(sign * (val ** 1.4) * (SENS_X / 5))
 
-            if abs(diff_y) > noise_threshold:
+            if abs(diff_y) > noiseThreshold:
                 sign = 1 if diff_y > 0 else -1
                 val = abs(diff_y)
-                move_y = int(sign * (val ** 1.4) * (SENS_Y / 5))
+                moveY = int(sign * (val ** 1.4) * (SENS_Y / 5))
 
-            if move_x != 0 or move_y != 0:
-                pydirectinput.moveRel(move_x, move_y, relative=True)
+            if moveX != 0 or moveY != 0:
+                pydirectinput.moveRel(moveX, moveY, relative=True)
 
             # ---(TRIGGER) ---
             distance = math.hypot(ix - tx, iy - ty)
             
             if distance < CLICK_DIST:
-                if not shooting_state:
+                if not shootingState:
                     pydirectinput.mouseDown()
-                    shooting_state = True
+                    shootingState = True
                 
                 cv2.circle(img, (int(clocX), int(clocY)), 8, (0, 0, 255), cv2.FILLED)
                 cv2.line(img, (ix, iy), (tx, ty), (0, 0, 255), 2)
             
             else:
-                if shooting_state:
+                if shootingState:
                     pydirectinput.mouseUp()
-                    shooting_state = False
+                    shootingState = False
                 
                 cv2.circle(img, (int(clocX), int(clocY)), 5, (0, 255, 255), cv2.FILLED)
 
